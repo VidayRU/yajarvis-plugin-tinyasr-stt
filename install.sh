@@ -26,6 +26,10 @@
 # Требования на ПК: bash + (curl или wget) + adb ИЛИ ssh.
 set -euo pipefail
 
+# Git Bash (MSYS) не должен превращать пути /data/... в Windows-пути;
+# локальные пути для adb конвертируются явно через cygpath (см. push_dev).
+export MSYS_NO_PATHCONV=1
+
 REPO="VidayRU/yajarvis-plugin-tinyasr-stt"
 BASE="https://github.com/$REPO/releases/latest/download"
 PREFIX="/data/opt/tinyasrd"
@@ -89,7 +93,8 @@ else
 fi
 
 # --- доставка на колонку ---
-DEV_TMP="/data/tmp-tinyasrd-install"
+# staging кладём рядом с префиксом (тот же раздел; после установки удаляется)
+DEV_TMP="$(dirname "$PREFIX")/tmp-tinyasrd-install"
 run_dev() {
   case "$METHOD" in
     adb) adb -s "$SPEAKER:5555" shell "$@" ;;
@@ -98,7 +103,10 @@ run_dev() {
 }
 push_dev() { # push_dev LOCAL REMOTE
   case "$METHOD" in
-    adb) adb -s "$SPEAKER:5555" push "$1" "$2" >/dev/null ;;
+    adb)
+      local_src="$1"
+      if command -v cygpath >/dev/null 2>&1; then local_src="$(cygpath -w "$local_src")"; fi
+      adb -s "$SPEAKER:5555" push "$local_src" "$2" >/dev/null ;;
     ssh) cat "$1" | ssh -o ConnectTimeout=8 -p "$SSH_PORT" "root@$SPEAKER" "cat > '$2'" ;;
   esac
 }
@@ -137,7 +145,7 @@ if [ "$PREFIX" != "/data/opt/tinyasrd" ]; then PORT=8766; fi
 
 info "разворачиваю в $PREFIX (демон на порту $PORT)…"
 run_dev "mkdir -p '$PREFIX/models' '$DEV_TMP'" >/dev/null
-for a in tinyasrd en-ru-uk.tzf.gz silero_vad.onnx.gz; do
+for a in tinyasrd en-ru-uk.tzf.gz silero_vad.onnx.gz SHA256SUMS; do
   info "  -> $a"
   push_dev "$TMP/$a" "$DEV_TMP/$a"
 done
@@ -145,7 +153,7 @@ done
 # проверка суммы НА колонке + распаковка + конфиг
 run_dev "set -e
 cd '$DEV_TMP'
-grep -E ' (tinyasrd|en-ru-uk\.tzf\.gz|silero_vad\.onnx\.gz)\\\$' SHA256SUMS > /tmp/.tasums 2>/dev/null || true
+grep -E ' (tinyasrd|en-ru-uk\.tzf\.gz|silero_vad\.onnx\.gz)$' SHA256SUMS > /tmp/.tasums 2>/dev/null || true
 if [ -s /tmp/.tasums ]; then sha256sum -c /tmp/.tasums; else echo 'warn: нет сумм для проверки на колонке'; fi
 mv tinyasrd '$PREFIX/tinyasrd'
 chmod +x '$PREFIX/tinyasrd'
@@ -189,7 +197,9 @@ mount -o remount,ro /
 /etc/init.d/S99tinyasrd start || true" | tr -d '\r'
 else
   info "префикс $PREFIX — автозапуск не ставлю (после перезагрузки всё исчезнет)"
-  run_dev "mkdir -p /tmp/tinyasrd; nohup '$PREFIX/tinyasrd' --data '$PREFIX' --threads 3 --lang ru --beam 1 --port $PORT --log /tmp/tinyasrd/test.log >/dev/null 2>&1 &" || true
+  # через adb shell фоновый процесс переживает только start-stop-daemon/setsid
+  run_dev "mkdir -p /tmp/tinyasrd
+start-stop-daemon -S -b -m -p /tmp/tinyasrd-test.pid -x '$PREFIX/tinyasrd' -- --data '$PREFIX' --threads 3 --lang ru --beam 1 --port $PORT --log /tmp/tinyasrd/test.log" | tr -d '\r' || true
 fi
 
 # --- проверка работоспособности ---

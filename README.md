@@ -160,7 +160,7 @@ SHA256 ассетов релиза v2.0.0 (то же в файле `SHA256SUMS` 
 5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53  en-ru-uk.tzf.gz
 4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13  silero_vad.onnx.gz
 a7d81a8c03ef4bb5c90a262e236864f3c08920c8d7bd32a016426953621d4290  jarvis-plugin.zip
-22d3c23ff2d5dfac006a9c3a2d9716768e6a91367888e7ae7ceaf007fa0c3f9e  install.sh
+dc1f81353423b4c2247f521f480a85f29834ffc6f42c71beb51f87aec05d805c  install.sh
 ```
 
 Проверка: `sha256sum -c SHA256SUMS` (или на колонке после установки:
