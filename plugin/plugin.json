@@ -1,0 +1,53 @@
+{
+  "id": "tinyasr-stt",
+  "name": "TinyASR (локальный слух на колонке)",
+  "version": "2.0.0",
+  "description": "Полностью локальное распознавание речи TinyASR (рус/англ/укр) на самой колонке, без облаков. Плагин предоставляет только этап «слух» — «мозг» и «голос» выбираются в профиле из других плагинов или отключаются.",
+  "author": "VidayRU",
+  "homepage": "https://github.com/VidayRU/yajarvis-plugin-tinyasr-stt",
+  "kind": "lua",
+  "main": "main.lua",
+  "api": 1,
+  "category": "assistant",
+  "icon": "mic",
+  "provides": ["stt"],
+  "permissions": ["network"],
+  "network_allow": ["127.0.0.0/8", "192.168.0.0/16"],
+  "min_core": "0.11.0",
+  "settings": [
+    {
+      "key": "server_url",
+      "label": "Адрес демона",
+      "type": "text",
+      "hint": "Локальный демон tinyasrd на самой колонке. Менять только при нестандартном порту.",
+      "default": "http://127.0.0.1:8765",
+      "required": true
+    },
+    {
+      "key": "memory_mode",
+      "label": "Модель в памяти",
+      "type": "select",
+      "hint": "«По требованию»: модель грузится при первом запросе и выгружается после 3 минут простоя (экономит ~46 МБ ОЗУ). «Постоянно»: всегда в памяти, отклик мгновенный, но больше расход ОЗУ. Применяется при сохранении.",
+      "options": [
+        "По требованию (экономия памяти)",
+        "Постоянно в памяти (быстрый отклик)"
+      ],
+      "default": "По требованию (экономия памяти)",
+      "required": false
+    },
+    {
+      "key": "lang",
+      "label": "Язык распознавания",
+      "type": "select",
+      "hint": "Модель en-ru-uk понимает русский, английский и украинский.",
+      "options": ["ru", "en", "uk"],
+      "default": "ru",
+      "required": false
+    }
+  ],
+  "actions": [
+    { "id": "install-tinyasr", "label": "Установить TinyASR" },
+    { "id": "test", "label": "Проверить демон" },
+    { "id": "unload-model", "label": "Выгрузить модель из памяти" }
+  ]
+}
